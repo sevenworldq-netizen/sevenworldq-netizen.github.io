@@ -1,1 +1,15 @@
-{"versionCode": 2,"versionName": "2.0","armv7Filename": "Ragnar-2.0-armv7.apk","armv7Parts": "https://sevenworldq-netizen.github.io/ragnar/Ragnar-2.0.apk.b64.p","armv7PartCount": 1,"armv7Size": 120260,"armv7Sha256": "d5b5b3da435ce38bc6b20080b76ed6e004be7ffe67eea516506c6ed2a0196cbd","universalFilename": "Ragnar-2.0.apk","universalParts": "https://sevenworldq-netizen.github.io/ragnar/Ragnar-2.0.apk.b64.p","universalPartCount": 1,"universalSize": 120260,"universalSha256": "d5b5b3da435ce38bc6b20080b76ed6e004be7ffe67eea516506c6ed2a0196cbd","downloadPage": "https://sevenworldq-netizen.github.io/ragnar/"}
+{
+ "versionCode": 4,
+ "versionName": "2.2",
+ "armv7Filename": "Ragnar-2.2-armv7.apk",
+ "armv7Parts": "https://sevenworldq-netizen.github.io/ragnar/Ragnar-2.2.apk.b64.p",
+ "armv7PartCount": 7,
+ "armv7Size": 3590099,
+ "armv7Sha256": "1b518b8dbb4e91ff3950c1a783f5f3e107251a9d3529903dd82f042587f1b411",
+ "universalFilename": "Ragnar-2.2.apk",
+ "universalParts": "https://sevenworldq-netizen.github.io/ragnar/Ragnar-2.2.apk.b64.p",
+ "universalPartCount": 7,
+ "universalSize": 3590099,
+ "universalSha256": "1b518b8dbb4e91ff3950c1a783f5f3e107251a9d3529903dd82f042587f1b411",
+ "downloadPage": "https://sevenworldq-netizen.github.io/ragnar/"
+}
