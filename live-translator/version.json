@@ -1,15 +1,1 @@
-{
- "armv7Filename": "LiveTranslator-1.9-armv7.apk",
- "armv7PartCount": 15,
- "armv7Parts": "https://sevenworldq-netizen.github.io/live-translator/LiveTranslator-1.9-armv7.apk.b64.p",
- "armv7Sha256": "d8729f88a90b89f087320cabf62ab8b2500a021006add536e00d5e58ff6701af",
- "armv7Size": 22267629,
- "downloadPage": "https://sevenworldq-netizen.github.io/live-translator/",
- "universalFilename": "LiveTranslator-1.9.apk",
- "universalPartCount": 35,
- "universalParts": "https://sevenworldq-netizen.github.io/live-translator/LiveTranslator-1.9.apk.b64.p",
- "universalSha256": "65683e8884b531c81a531e69568a6345de69ae61d7aff5e7e5bd2da7a5e749b7",
- "universalSize": 52222099,
- "versionCode": 10,
- "versionName": "1.9"
-}
+{"armv7Filename":"LiveTranslator-1.10-armv7.apk","armv7PartCount":15,"armv7Parts":"https://sevenworldq-netizen.github.io/live-translator/LiveTranslator-1.10-armv7.apk.b64.p","armv7Sha256":"a37fb82e54258e5fe3d767c9de386084f619b19bfd8c59f03b890a4df45a0e2b","armv7Size":22267629,"downloadPage":"https://sevenworldq-netizen.github.io/live-translator/","universalFilename":"LiveTranslator-1.10.apk","universalPartCount":35,"universalParts":"https://sevenworldq-netizen.github.io/live-translator/LiveTranslator-1.10.apk.b64.p","universalSha256":"fba0a78eed2ff86403624f033d01c26e88957a3f2ca9e59b7808b63e62e92318","universalSize":52222099,"versionCode":11,"versionName":"1.10"}

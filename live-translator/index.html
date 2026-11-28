@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ቀጥታ ትርጉም v1.9 — አውርድ</title>
+<title>ቀጥታ ትርጉም v1.10 — አውርድ</title>
 <style>
 body{font-family:sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.7;color:#222}
 h1{font-size:26px}
@@ -16,10 +16,10 @@ code{word-break:break-all;font-size:12px}
 </style>
 </head>
 <body>
-<h1>📱 ቀጥታ ትርጉም v1.9</h1>
-<p><b>✨ v1.9 አዲስ፦</b> የአነባበብ ስልቶች (ነባሪ፦ 💬 ተፈጥሯዊ ውይይት) + የሴት ድምጽ ቶን (መቅደስ ብቻ) — አነባበብ በዓረፍተ ነገር ይከፈላል፣ ቃል በመሃል አይቆረጥም፤ ፍጥነት ፈጣን ሆኗል (~4 ሰከንድ ግብ)። ቁልፍህ አልተቀየረም። ሌላ ምንም አልተቀየረም።</p>
+<h1>📱 ቀጥታ ትርጉም v1.10</h1>
+<p><b>✨ v1.10 አዲስ፦</b> 🔊 ድምጽ ብቻ (ዳታ ቆጣቢ) — ነባሪ በርቷል፤ ካፕሽን ሞድ ቪዲዮውን ሳይጭን የድምጽ ፍሰት ብቻ ይጫወታል — ዳታ ይቆጥባል። ማጥፋት ከፈልግህ በዋናው ማያ ገጽ ላይ ያለውን ምልክት አጥፋ — ከዚያ የድሮውን ቪዲዮ ይመልሳል። ቁልፍህ አልተቀየረም። ሌላ ምንም አልተቀየረም።</p>
 <p>የቀጥታ ትርጉም app — YouTube ቪዲዮን በእንግሊዝኛ (ወይም አረብኛ፣ ስፓኒሽ፣ ቻይንኛ፣ ሩሲያኛ፣ ዕብራይስጥ፣ ጀርመን) እያዳመጥክ በአማርኛ ይተረጉምልሃል።</p>
-<p><b>ስሪት፦</b> 1.9</p>
+<p><b>ስሪት፦</b> 1.10</p>
 <button id="dl-arm" onclick="downloadApk('armv7')">⬇ አውርድ — ለ A03s (armv7, 22 MB)</button>
 <button id="dl-uni" class="alt" onclick="downloadApk('universal')">⬇ አውርድ — ሁለንተናዊ (Universal, 50 MB)<br><span style="font-size:14px">armv7 ካልተጫነ ይህን ሞክር</span></button>
 <div id="status"></div>
@@ -33,24 +33,24 @@ code{word-break:break-all;font-size:12px}
 <li>“Play Protect” ካስጠነቀቀ <b>Install anyway</b> ጫን።</li>
 <li>App drawer ውስጥ አረንጓዴ iconውን (“ቀጥታ ትርጉም”) ፈልግ — ወይም “ቀጥታ” ብለህ ፈልግ።</li>
 </ol>
-<p class="muted">armv7 SHA-256፦ <code>d8729f88a90b89f087320cabf62ab8b2500a021006add536e00d5e58ff6701af</code></p>
-<p class="muted">Universal SHA-256፦ <code>65683e8884b531c81a531e69568a6345de69ae61d7aff5e7e5bd2da7a5e749b7</code></p>
+<p class="muted">armv7 SHA-256፦ <code>a37fb82e54258e5fe3d767c9de386084f619b19bfd8c59f03b890a4df45a0e2b</code></p>
+<p class="muted">Universal SHA-256፦ <code>fba0a78eed2ff86403624f033d01c26e88957a3f2ca9e59b7808b63e62e92318</code></p>
 <script>
 const VARIANTS = {
   armv7: {
-    prefix: "LiveTranslator-1.9-armv7.apk.b64.p",
+    prefix: "LiveTranslator-1.10-armv7.apk.b64.p",
     count: 15,
     size: 22267629,
-    sha: "d8729f88a90b89f087320cabf62ab8b2500a021006add536e00d5e58ff6701af",
-    filename: "LiveTranslator-1.9-armv7.apk",
+    sha: "a37fb82e54258e5fe3d767c9de386084f619b19bfd8c59f03b890a4df45a0e2b",
+    filename: "LiveTranslator-1.10-armv7.apk",
     btn: "dl-arm"
   },
   universal: {
-    prefix: "LiveTranslator-1.9.apk.b64.p",
+    prefix: "LiveTranslator-1.10.apk.b64.p",
     count: 35,
     size: 52222099,
-    sha: "65683e8884b531c81a531e69568a6345de69ae61d7aff5e7e5bd2da7a5e749b7",
-    filename: "LiveTranslator-1.9.apk",
+    sha: "fba0a78eed2ff86403624f033d01c26e88957a3f2ca9e59b7808b63e62e92318",
+    filename: "LiveTranslator-1.10.apk",
     btn: "dl-uni"
   }
 };
