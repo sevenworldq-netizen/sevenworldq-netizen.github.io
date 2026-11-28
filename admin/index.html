@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pip Logic Admin v1.0 — አውርድ</title>
+<style>
+body{font-family:sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.7;color:#E8ECF3;background:#0B0F17}
+h1{font-size:28px;color:#E8B33C}
+h2{color:#E8B33C;font-size:19px}
+button{font-size:18px;padding:14px 24px;background:#E8B33C;color:#000;border:0;border-radius:10px;cursor:pointer;display:block;width:100%;margin:10px 0;font-weight:bold}
+button.alt{background:#1A2333;color:#E8B33C;border:1px solid #B98A1F}
+button:disabled{opacity:.5;cursor:default}
+#status{margin-top:16px;font-size:15px;white-space:pre-line}
+.muted{color:#8A94A6;font-size:14px}
+code{word-break:break-all;font-size:12px}
+b{color:#E8B33C}
+</style>
+</head>
+<body>
+<h1>🔐 Pip Logic Admin v1.0</h1>
+<p><b>የባለቤት መቆጣጠሪያ ብቻ · Owner only</b> — የርቀት መቆጣጠሪያ + የትእዛዝ መቀበያ። ሲግናሎች፣ ልጥፎች፣ ተጠቃሚዎች (Approve)፣ ትእዛዞች ወደ Trader Noah፣ ሪፖርቶች (PDF)፣ ዳሽቦርድ።</p>
+<p><b>⚠️ እውነታ፦</b> ይህ app AI አያሄድም፤ ኮድ በስልክ ላይ አይለውጥም። የኮድ ጥገናዎች በሰርቨር በኩል በ Trader Noah ይደረጋሉ እና እንደ መደበኛ app update ይደርሳሉ።</p>
+<p><b>⚠️ ሰርቨር ገና አልተዘረጋም፦</b> ከተጫነ በኋላ በመጀመሪያ PIN አዘጋጅ፣ ከዚያ Settings ውስጥ የአድሚን ሰርቨር URL አስገባ። URL እስካላስገባህ ድረስ appው “ሰርቨር አልተዋቀረም” ይላል።</p>
+<p><b>ስሪት፦</b> 1.0 (code 1) · <b>መጠን፦</b> 0.04 MB · armv7 እና Universal አንድ ናቸው (native code የለም)</p>
+<button id="dl-arm" onclick="downloadApk('armv7')">⬇ አውርድ — ለ A03s (armv7, 0.04 MB)</button>
+<button id="dl-uni" class="alt" onclick="downloadApk('universal')">⬇ አውርድ — ሁለንተናዊ (Universal, 0.04 MB)</button>
+<div id="status"></div>
+<h2>እንዴት እንደምትጭን</h2>
+<ol>
+<li>ቢያንስ <b>20 MB</b> ነጻ ቦታ እንዳለህ አረጋግጥ።</li>
+<li>ከላይ ካሉት ቁልፎች አንዱን ጫን — download እስኪጠናቀቅ ጠብቅ።</li>
+<li>የወረደውን ፋይል ጫን → <b>Install</b> ጫን።</li>
+<li>“Play Protect” ካስጠነቀቀ <b>Install anyway</b> ጫን።</li>
+<li>App drawer ውስጥ ወርቃማ iconውን (“Pip Logic Admin”) ፈልግ።</li>
+<li>በመጀመሪያ PIN አዘጋጅ (ቢያንስ 4 አሃዝ) — PINህ እንደ salted SHA-256 hash ብቻ ነው የሚቀመጠው።</li>
+</ol>
+<p class="muted">SHA-256 (armv7 + Universal አንድ ናቸው)፦ <code>60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4</code></p>
+<script>
+const VARIANTS = {
+  armv7: { prefix: "PipLogicAdmin-1.0.apk.b64.p", count: 1, size: 46325, sha: "60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4", filename: "PipLogicAdmin-1.0-armv7.apk", btn: "dl-arm" },
+  universal: { prefix: "PipLogicAdmin-1.0.apk.b64.p", count: 1, size: 46325, sha: "60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4", filename: "PipLogicAdmin-1.0.apk", btn: "dl-uni" }
+};
+function b64ToBytes(b64){
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+function hex(buf){
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+}
+async function downloadApk(which){
+  const v = VARIANTS[which];
+  const btn = document.getElementById(v.btn);
+  const st = document.getElementById("status");
+  btn.disabled = true;
+  try {
+    let b64 = "";
+    for (let i = 1; i <= v.count; i++) {
+      st.textContent = "እያወረድኩ ነው… " + i + "/" + v.count;
+      const name = v.prefix + String(i).padStart(2, "0");
+      const r = await fetch(name);
+      if (!r.ok) throw new Error("ክፍል " + i + " አልተገኘም (HTTP " + r.status + ")");
+      b64 += await r.text();
+    }
+    st.textContent = "ፋይሉን እያዘጋጀሁ ነው…";
+    const bytes = b64ToBytes(b64);
+    if (bytes.length !== v.size) throw new Error("መጠኑ ትክክል አይደለም: " + bytes.length);
+    const digest = await crypto.subtle.digest("SHA-256", bytes);
+    if (hex(digest) !== v.sha) throw new Error("SHA-256 አልተዛመደም — እንደገና ሞክር");
+    const blob = new Blob([bytes], {type: "application/vnd.android.package-archive"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = v.filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    st.textContent = "✅ ወርዷል! (" + (bytes.length/1024).toFixed(0) + " KB, SHA-256 ተረጋግጧል)\nአሁን የወረደውን ፋይል ጫን → Install።";
+  } catch (e) {
+    st.textContent = "❌ ስህተት: " + e.message + "\nእንደገና ሞክር።";
+  }
+  btn.disabled = false;
+}
+</script>
+</body>
+</html>
