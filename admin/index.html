@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pip Logic Admin v1.0 — አውርድ</title>
+<title>Pip Logic Admin v1.1 — አውርድ</title>
 <style>
 body{font-family:sans-serif;max-width:560px;margin:40px auto;padding:0 16px;line-height:1.7;color:#E8ECF3;background:#0B0F17}
 h1{font-size:28px;color:#E8B33C}
@@ -18,28 +18,36 @@ b{color:#E8B33C}
 </style>
 </head>
 <body>
-<h1>🔐 Pip Logic Admin v1.0</h1>
+<h1>🔐 Pip Logic Admin v1.1</h1>
 <p><b>የባለቤት መቆጣጠሪያ ብቻ · Owner only</b> — የርቀት መቆጣጠሪያ + የትእዛዝ መቀበያ። ሲግናሎች፣ ልጥፎች፣ ተጠቃሚዎች (Approve)፣ ትእዛዞች ወደ Trader Noah፣ ሪፖርቶች (PDF)፣ ዳሽቦርድ።</p>
 <p><b>⚠️ እውነታ፦</b> ይህ app AI አያሄድም፤ ኮድ በስልክ ላይ አይለውጥም። የኮድ ጥገናዎች በሰርቨር በኩል በ Trader Noah ይደረጋሉ እና እንደ መደበኛ app update ይደርሳሉ።</p>
-<p><b>⚠️ ሰርቨር ገና አልተዘረጋም፦</b> ከተጫነ በኋላ በመጀመሪያ PIN አዘጋጅ፣ ከዚያ Settings ውስጥ የአድሚን ሰርቨር URL አስገባ። URL እስካላስገባህ ድረስ appው “ሰርቨር አልተዋቀረም” ይላል።</p>
-<p><b>ስሪት፦</b> 1.0 (code 1) · <b>መጠን፦</b> 0.04 MB · armv7 እና Universal አንድ ናቸው (native code የለም)</p>
-<button id="dl-arm" onclick="downloadApk('armv7')">⬇ አውርድ — ለ A03s (armv7, 0.04 MB)</button>
-<button id="dl-uni" class="alt" onclick="downloadApk('universal')">⬇ አውርድ — ሁለንተናዊ (Universal, 0.04 MB)</button>
+<h2>በ v1.1 ውስጥ አዲስ</h2>
+<ul>
+<li><b>PIN አሁን በሰርቨሩ ላይ ይረጋገጣል</b> — v1.0 PINን በአካባቢ ብቻ ይፈትሽ ነበር፤ አሁን PINህ በሰርቨሩ ላይ ይረጋገጣል። ሰርቨሩ ካልተገናኘ ብቻ በአካባቢ PIN ይከፈታል (እና “ሰርቨር አልተገናኘም” ይላል)።</li>
+<li><b>የታች አዝራሮች (Dashboard / Signals / Users / Commands / More)</b> — Posts፣ Reports፣ የኮድ ማዘመኛ እና Settings በ More ውስጥ ናቸው።</li>
+<li><b>ጨለማ + ቀላል ገጽታ</b> — Settings ውስጥ ቀይር።</li>
+<li><b>ደህንነት፦</b> ስክሪንሾት ተከልክሏል፤ 60 ሰከንድ ዳራ ቢቆይ በራስ-ሰር ይቆልፋል፤ 5 የተሳሳቱ PINዎች 30 ሰከንድ ይቆልፋሉ።</li>
+<li><b>ሲግናሎች፦</b> ፈልግ፣ R:R ማሳያ፣ አጋራ፣ አቅጣጫ ማረጋገጫ (BUY: SL&lt;Entry&lt;TP1)። <b>ተጠቃሚዎች፦</b> ፈልግ + ሁኔታ ማጣሪያ። <b>ትእዛዞች፦</b> እንደ ውይይት፣ በየ 30 ሰከንድ በራስ-ሰር ያድሳል። <b>የኮድ ማዘመኛ፦</b> ኮድ ወደ Trader Noah ላክ።</li>
+<li>አዲስ ስሪት ሲኖር Settings → “አዲስ ስሪት ፈልግ” ያሳይሃል።</li>
+</ul>
+<p><b>ስሪት፦</b> 1.1 (code 2) · <b>መጠን፦</b> 0.06 MB · armv7 እና Universal አንድ ናቸው (native code የለም) · <b>በ v1.0 ላይ በቀጥታ ይጫናል — አታራግፍ።</b></p>
+<button id="dl-arm" onclick="downloadApk('armv7')">⬇ አውርድ — ለ A03s (armv7, 0.06 MB)</button>
+<button id="dl-uni" class="alt" onclick="downloadApk('universal')">⬇ አውርድ — ሁለንተናዊ (Universal, 0.06 MB)</button>
 <div id="status"></div>
 <h2>እንዴት እንደምትጭን</h2>
 <ol>
 <li>ቢያንስ <b>20 MB</b> ነጻ ቦታ እንዳለህ አረጋግጥ።</li>
 <li>ከላይ ካሉት ቁልፎች አንዱን ጫን — download እስኪጠናቀቅ ጠብቅ።</li>
-<li>የወረደውን ፋይል ጫን → <b>Install</b> ጫን።</li>
+<li>የወረደውን ፋይል ጫን → <b>Install</b> ጫን። በ v1.0 ላይ በቀጥታ ይጫናል፤ አታራግፍ።</li>
 <li>“Play Protect” ካስጠነቀቀ <b>Install anyway</b> ጫን።</li>
 <li>App drawer ውስጥ ወርቃማ iconውን (“Pip Logic Admin”) ፈልግ።</li>
-<li>በመጀመሪያ PIN አዘጋጅ (ቢያንስ 4 አሃዝ) — PINህ እንደ salted SHA-256 hash ብቻ ነው የሚቀመጠው።</li>
+<li>PINህን አስገባ — ቀድሞ የተቀመጠ PIN ካለህ ያው PIN ነው (በሰርቨሩ ላይ ይረጋገጣል)። አዲስ ከሆነ PIN አዘጋጅ (ቢያንስ 4 አሃዝ) — PINህ እንደ salted SHA-256 hash ብቻ ነው የሚቀመጠው።</li>
 </ol>
-<p class="muted">SHA-256 (armv7 + Universal አንድ ናቸው)፦ <code>60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4</code></p>
+<p class="muted">SHA-256 (armv7 + Universal አንድ ናቸው)፦ <code>24d149e40fc1f726bcabcdfba49aae07ec14a3fb175b53702829b1f3c4329936</code></p>
 <script>
 const VARIANTS = {
-  armv7: { prefix: "PipLogicAdmin-1.0.apk.b64.p", count: 1, size: 46325, sha: "60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4", filename: "PipLogicAdmin-1.0-armv7.apk", btn: "dl-arm" },
-  universal: { prefix: "PipLogicAdmin-1.0.apk.b64.p", count: 1, size: 46325, sha: "60e139cfba51362b6c7b8f4adf98499f74571b935f90723a6fe38e920e82d9d4", filename: "PipLogicAdmin-1.0.apk", btn: "dl-uni" }
+  armv7: { prefix: "PipLogicAdmin-1.1.apk.b64.p", count: 1, size: 62709, sha: "24d149e40fc1f726bcabcdfba49aae07ec14a3fb175b53702829b1f3c4329936", filename: "PipLogicAdmin-1.1-armv7.apk", btn: "dl-arm" },
+  universal: { prefix: "PipLogicAdmin-1.1.apk.b64.p", count: 1, size: 62709, sha: "24d149e40fc1f726bcabcdfba49aae07ec14a3fb175b53702829b1f3c4329936", filename: "PipLogicAdmin-1.1.apk", btn: "dl-uni" }
 };
 function b64ToBytes(b64){
   const bin = atob(b64);
