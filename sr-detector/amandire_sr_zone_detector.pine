@@ -1,6 +1,6 @@
 //@version=5
 // ============================================================================
-// AMANDIRE S&R ZONE DETECTOR — v1.7 (Clean Mode)
+// RAGNAR — SR Zones v1.7 (Clean Mode)
 // v1.7 = v1.6 + Clean Mode display only. The quality engine is UNTOUCHED:
 // zone detection, strength 0-100, MTF confluence, touches/bounces, flip
 // logic, alerts — all exactly as v1.6. Only what is DRAWN changes.
@@ -35,7 +35,7 @@
 //   * Touch is NEVER an entry by itself. Respect is not a trading edge.
 // ============================================================================
 
-indicator("Amandire S&R Zone Detector", shorttitle="Amandire SR Zones", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
+indicator("Ragnar — SR Zones", shorttitle="Ragnar", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
 
 // ---------------- Inputs ----------------
 grpZ  = "Zones"
@@ -625,14 +625,14 @@ if barstate.islast
                     nStrong += 1
             else
                 nHid += 1
-    string title0 = "Amandire SR Zones — pivot " + str.tostring(pivLen) + " · ±" + str.tostring(halfW) + " ATR"
+    string title0 = "Ragnar — pivot " + str.tostring(pivLen) + " · ±" + str.tostring(halfW) + " ATR"
     string row1 = "Zones live: " + str.tostring(nRes) + " R / " + str.tostring(nSup) + " S · Strong (≥" + str.tostring(strongThr) + "): " + str.tostring(nStrong)
     string row2 = "No repaint: confirmed pivots only, closed bars only."
     if mtfOnly
         title0 := title0 + " · MTF-only (conf ≥ " + str.tostring(minConf) + ")"
         row1 := "MTF-only view · shown: " + str.tostring(nVis) + " · hidden (no HTF): " + str.tostring(nHid) + " · Strong shown: " + str.tostring(nStrong)
     if cleanMode
-        title0 := "Amandire SR Zones — Clean Mode · best zones only"
+        title0 := "Ragnar — Clean Mode · best zones only"
         row1 := cleanR >= 0 ? "R: " + cleanLabelText(cleanR) : "R: — none above —"
         row2 := cleanS >= 0 ? "S: " + cleanLabelText(cleanS) : "S: — none below —"
     table.cell(info, 0, 0, title0, text_color=color.white, bgcolor=color.new(color.black, 20))
