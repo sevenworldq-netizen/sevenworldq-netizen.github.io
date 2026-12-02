@@ -1,6 +1,20 @@
 //@version=5
 // ============================================================================
-// AMANDIRE S&R ZONE DETECTOR — v1.6 (LIGHT — fixes "exceeded your plan's time limit")
+// AMANDIRE S&R ZONE DETECTOR — v1.7 (Clean Mode)
+// v1.7 = v1.6 + Clean Mode display only. The quality engine is UNTOUCHED:
+// zone detection, strength 0-100, MTF confluence, touches/bounces, flip
+// logic, alerts — all exactly as v1.6. Only what is DRAWN changes.
+//   * Clean Mode ON (default, one tick box in settings): the chart shows
+//     ONLY the best 1 resistance above price + the best 1 support below
+//     price. Best = highest strength among zones with confluence >= the
+//     minimum (default 3); tie = nearest to price. No zone on a side =
+//     nothing shown on that side (never a low-quality zone). All event
+//     labels, extra zone boxes, extra HTF boxes and counters are hidden.
+//     Each shown zone has a short label: "R 3677.33 · 73% · x5".
+//   * Clean Mode OFF: the v1.6 display, unchanged (all zones, labels,
+//     counters as before).
+//   * Timeframes are never hardcoded: zones recalculate from the chart
+//     timeframe whenever it changes (Pine native).
 // TradingView message: "Your script exceeded your plan's time limit for making
 // calculations." v1.6 makes the script much cheaper to run:
 //   * Only the last N bars are processed (new input "Bars to calculate", default 1500).
@@ -47,6 +61,7 @@ useHtf3 = input.bool(true, "Show HTF 3 zones", group=grpH)
 htf3    = input.timeframe("240", "HTF 3", group=grpH)
 
 showLabels = input.bool(true, "Show zone labels", group=grpD)
+cleanMode = input.bool(true, "Clean Mode — show only best zones", group=grpD, tooltip="ON (default): only the best 1 resistance above price + the best 1 support below price are drawn, with a short label each. All other zones, event labels and counters are hidden. OFF: full v1.6 display (all zones, labels, counters). The quality engine is the same either way.")
 showEvents = input.bool(true, "Show event labels (BOUNCE / BREAK / RETEST...)", group=grpD)
 strongThr  = input.int(70, "Strong zone threshold (0-100)", minval=1, maxval=100, group=grpD)
 
@@ -178,10 +193,52 @@ labelText(_i) =>
     string htfTxt = conf > 1 ? " HTF" : ""
     side + " " + lvl + " · T" + str.tostring(array.get(zHits, _i)) + " · P" + str.tostring(array.get(zPierces, _i)) + " · " + str.tostring(sc) + "% · x" + str.tostring(conf) + weak + flip + htfTxt
 
+// ---------------- Clean Mode selection (DISPLAY ONLY — engine untouched) ----------------
+// Best 1 resistance above price + best 1 support below price, among zones
+// with confluence >= minConf and not violated. Best = highest strength;
+// tie = nearest to price. -1 = no zone qualifies on that side.
+var int cleanR = -1
+var int cleanS = -1
+
+cleanLabelText(_i) =>
+    string side = array.get(zSide, _i) == 1 ? "R" : "S"
+    string lvl = str.tostring(array.get(zLvl, _i), format.mintick)
+    int sc = math.round(strengthOf(_i) * 100)
+    int conf = confluenceOf(_i)
+    side + " " + lvl + " · " + str.tostring(sc) + "% · x" + str.tostring(conf)
+
+updateCleanSelection() =>
+    int bestR = -1
+    int bestS = -1
+    float bestRScore = -1.0
+    float bestSScore = -1.0
+    float bestRDist = 1e10
+    float bestSDist = 1e10
+    int n = array.size(zLvl)
+    if n > 0
+        for i = 0 to n - 1
+            if confluenceOf(i) >= minConf and array.get(zState, i) != ST_DONE_BAD
+                float lvl = array.get(zLvl, i)
+                float sc = strengthOf(i)
+                float d = math.abs(lvl - close)
+                if array.get(zSide, i) == 1 and lvl > close
+                    if sc > bestRScore or (sc == bestRScore and d < bestRDist)
+                        bestR := i
+                        bestRScore := sc
+                        bestRDist := d
+                else if array.get(zSide, i) == -1 and lvl < close
+                    if sc > bestSScore or (sc == bestSScore and d < bestSDist)
+                        bestS := i
+                        bestSScore := sc
+                        bestSDist := d
+    [bestR, bestS]
+
 // Box colours only (cheap). Label look/text/position is done once, on the last bar.
 refreshBox(_i) =>
     box b = array.get(zBox, _i)
     bool vis = zoneVisible(_i)
+    if cleanMode
+        vis := vis and (_i == cleanR or _i == cleanS)
     color bg = array.get(zSide, _i) == 1 ? resBg : supBg
     color bcol = array.get(zSide, _i) == 1 ? resCol : supCol
     if array.get(zState, _i) == ST_DONE_BAD
@@ -201,6 +258,8 @@ refreshBox(_i) =>
 drawLabel(_i) =>
     label l = array.get(zLab, _i)
     bool vis = zoneVisible(_i)
+    if cleanMode
+        vis := vis and (_i == cleanR or _i == cleanS)
     if vis and showLabels
         int sc = math.round(strengthOf(_i) * 100)
         color bg = array.get(zSide, _i) == 1 ? resBg : supBg
@@ -208,7 +267,7 @@ drawLabel(_i) =>
             bg := deadBg
         else if array.get(zFlipped, _i)
             bg := flipBg
-        label.set_text(l, labelText(_i))
+        label.set_text(l, cleanMode ? cleanLabelText(_i) : labelText(_i))
         label.set_xy(l, bar_index, array.get(zSide, _i) == 1 ? array.get(zTop, _i) : array.get(zBot, _i))
         label.set_color(l, bg)
         label.set_textcolor(l, sc >= strongThr ? labTextIn : color.new(labTextIn, 20))
@@ -219,7 +278,7 @@ drawLabel(_i) =>
 
 // One event label on the chart (only if events are shown and the zone is visible)
 addEvent(_i, _txt, _y, _above, _col) =>
-    if showEvents and zoneVisible(_i)
+    if showEvents and zoneVisible(_i) and not cleanMode
         label.new(bar_index, _y, _txt, style=_above ? label.style_label_down : label.style_label_up, color=_col, textcolor=color.white, size=size.small)
 
 // Break: zone flips role (turncoat) and the retest watch opens
@@ -357,8 +416,8 @@ htfUpdate(_slot, _ph, _pl, _atr, _tf) =>
             box.delete(obR)
         if not na(olR)
             label.delete(olR)
-        box nbR = box.new(bar_index, topR, bar_index + 1, botR, xloc=xloc.bar_index, extend=extend.right, border_color=htfCol, bgcolor=htfBg)
-        label nlR = label.new(bar_index, topR, "HTF " + _tf + " R " + str.tostring(_ph, format.mintick), xloc=xloc.bar_index, style=label.style_label_down, color=htfBg, textcolor=labTextIn, size=size.small)
+        box nbR = box.new(bar_index, topR, bar_index + 1, botR, xloc=xloc.bar_index, extend=extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
+        label nlR = label.new(bar_index, topR, cleanMode ? "" : "HTF " + _tf + " R " + str.tostring(_ph, format.mintick), xloc=xloc.bar_index, style=label.style_label_down, color=cleanMode ? clearC : htfBg, textcolor=cleanMode ? clearC : labTextIn, size=size.small)
         array.set(hTop, idxR, topR)
         array.set(hBot, idxR, botR)
         array.set(hBox, idxR, nbR)
@@ -376,8 +435,8 @@ htfUpdate(_slot, _ph, _pl, _atr, _tf) =>
             box.delete(obS)
         if not na(olS)
             label.delete(olS)
-        box nbS = box.new(bar_index, topS, bar_index + 1, botS, xloc=xloc.bar_index, extend=extend.right, border_color=htfCol, bgcolor=htfBg)
-        label nlS = label.new(bar_index, botS, "HTF " + _tf + " S " + str.tostring(_pl, format.mintick), xloc=xloc.bar_index, style=label.style_label_up, color=htfBg, textcolor=labTextIn, size=size.small)
+        box nbS = box.new(bar_index, topS, bar_index + 1, botS, xloc=xloc.bar_index, extend=extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
+        label nlS = label.new(bar_index, botS, cleanMode ? "" : "HTF " + _tf + " S " + str.tostring(_pl, format.mintick), xloc=xloc.bar_index, style=label.style_label_up, color=cleanMode ? clearC : htfBg, textcolor=cleanMode ? clearC : labTextIn, size=size.small)
         array.set(hTop, idxS, topS)
         array.set(hBot, idxS, botS)
         array.set(hBox, idxS, nbS)
@@ -514,8 +573,23 @@ if barstate.isconfirmed and inRange and not na(atrVal)
                             array.set(zState, i, ST_ACTIVE)
                             array.set(zMark, i, int(na))
 
+    // Clean Mode: re-pick the best zones and redraw boxes after any state change
+    if cleanMode
+        [cleanR, cleanS] = updateCleanSelection()
+        int nzC = array.size(zLvl)
+        if nzC > 0
+            for i = 0 to nzC - 1
+                refreshBox(i)
+
 // ---------------- Display pass — LAST BAR ONLY (labels glued to the right edge) ----------------
 if barstate.islast
+    // Clean Mode: re-pick with the live price, then redraw boxes + labels
+    if cleanMode
+        [cleanR, cleanS] = updateCleanSelection()
+        int nzD = array.size(zLvl)
+        if nzD > 0
+            for i = 0 to nzD - 1
+                refreshBox(i)
     int nLab = array.size(zLab)
     if nLab > 0
         for i = 0 to nLab - 1
@@ -524,6 +598,10 @@ if barstate.islast
         label ol = array.get(hLab, s)
         if not na(ol)
             label.set_xy(ol, bar_index, s % 2 == 0 ? array.get(hTop, s) : array.get(hBot, s))
+            if cleanMode
+                label.set_text(ol, "")
+                label.set_color(ol, clearC)
+                label.set_textcolor(ol, clearC)
 
 // ---------------- Alerts (detector events, NOT entries) ----------------
 alertcondition(alertTouch and evTouchStrong, title="Strong zone touch", message="Strong S&R zone touched on {{ticker}} {{interval}}. Price {{close}}.")
@@ -549,10 +627,15 @@ if barstate.islast
                 nHid += 1
     string title0 = "Amandire SR Zones — pivot " + str.tostring(pivLen) + " · ±" + str.tostring(halfW) + " ATR"
     string row1 = "Zones live: " + str.tostring(nRes) + " R / " + str.tostring(nSup) + " S · Strong (≥" + str.tostring(strongThr) + "): " + str.tostring(nStrong)
+    string row2 = "No repaint: confirmed pivots only, closed bars only."
     if mtfOnly
         title0 := title0 + " · MTF-only (conf ≥ " + str.tostring(minConf) + ")"
         row1 := "MTF-only view · shown: " + str.tostring(nVis) + " · hidden (no HTF): " + str.tostring(nHid) + " · Strong shown: " + str.tostring(nStrong)
+    if cleanMode
+        title0 := "Amandire SR Zones — Clean Mode · best zones only"
+        row1 := cleanR >= 0 ? "R: " + cleanLabelText(cleanR) : "R: — none above —"
+        row2 := cleanS >= 0 ? "S: " + cleanLabelText(cleanS) : "S: — none below —"
     table.cell(info, 0, 0, title0, text_color=color.white, bgcolor=color.new(color.black, 20))
     table.cell(info, 0, 1, row1, text_color=color.white, bgcolor=color.new(color.black, 20))
-    table.cell(info, 0, 2, "No repaint: confirmed pivots only, closed bars only.", text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
+    table.cell(info, 0, 2, row2, text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
     table.cell(info, 0, 3, "Touch ≠ entry. Break = body close past far edge.", text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
