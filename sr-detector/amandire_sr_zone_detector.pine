@@ -1,6 +1,6 @@
 //@version=5
 // ============================================================================
-// RAGNAR — SR Zones v1.7.1 (Clean Mode FIX)
+// RAGNAR — SR Zones v1.8 (A+ zones + touch-time HOLD/BREAK direction)
 // v1.7.1 FIX: Clean Mode showed NO zone on any timeframe. Root cause: v1.7
 // wrote "[cleanR, cleanS] = updateCleanSelection()" inside if-blocks. In Pine
 // "=" inside a local block DECLARES new block-local variables that shadow the
@@ -39,6 +39,46 @@
 // If it is STILL too slow: lower "Bars to calculate" (e.g. 800) or switch off
 // HTF 3 / HTF 2 in the "Higher timeframes" group.
 //
+// v1.8 — WHAT CHANGED AND WHAT WAS MEASURED (honest numbers, 6 months
+// 2026-05-21 → 2026-11-21, BTC/GOLD/GBPUSD/GBPJPY, TFs 5m/15m/30m/1h/2h/3h
+// + BTC 1m + GOLD 1m; backtest in v18-direction/)
+//   ROUND 1 — direction AT SELECTION (v1.8 golden score): FAILED.
+//     Accuracy 46.37% vs 68.91% always-BREAK majority (10,460 decided).
+//     HOLD precision 31.95%. Selection hold 31.09% vs v1.7.1 30.22% (+0.87pp).
+//     Score is FLAT in true hold rate. Golden signals (pivot/POC/div/momloss/
+//     proven) do NOT predict direction at selection. Verdict: yiqir.
+//   ROUND 2 — direction AT THE TOUCH + A+ money-concentration zones:
+//     12,598 touches, hold 40.93%. Direction rule at touch: 49.50% vs 59.07%
+//     majority — still fails. The direction OF a big move is a coin flip
+//     (50.57% bounce-direction among BIG moves, n=6,642).
+//     BUT big moves ARE findable: BIG = >=2 ATR excursion in 10 bars,
+//     base 52.78%, mean 2.61 ATR. conf>=5 -> 58.4% BIG; width>=1.5 ATR ->
+//     57.8%; conf>=5 & width>=1.5 & hour 08-15 -> 71.2% BIG (n=104, stable
+//     across halves), mean 3.45 ATR. BTC 1m: same pair -> 82.2% BIG, 4.99 ATR.
+//     GOLD 1m: the width tilt is ABSENT (53.5% vs 52.2% base).
+//     Move size: HOLD-called 2.56 ATR / BREAK-called 2.73 / uncalled 2.63 —
+//     called zones do NOT birth bigger moves than uncalled ones.
+//   ROUND 3 — enriched touch features. Two real signals:
+//     (a) touch-bar wick pierces the far edge -> hold 28.34% vs 43.09%
+//         (a BREAK signal; reproduces on gold 1m: 24.44% vs 40.91%);
+//     (b) wide zone + slow approach -> HOLD.
+//     FINAL RULE (shipped, evaluated AT THE TOUCH of the Clean-Mode pick):
+//     HOLD iff width >= 1.5 ATR AND 5-bar approach <= 1.0 ATR AND the touch
+//     bar's wick did NOT pierce the far edge; else BREAK.
+//     Measured: 60.5% accuracy (5m-3h) / 61.9% (gold 1m) vs majority
+//     59.1% / 61.1%; HOLD precision ~59-62%. On BTC 1m 64.6% vs 65.2%
+//     majority — NO edge there. First rule ever to beat always-BREAK
+//     out-of-sample, by ~1-1.4pp. It is NOT 100% and never will be from
+//     these features — the direction of the move stays ~50/50.
+//   PROVEN artefact (knowledge-bank correction): the 'touch-2-after-bounce
+//     holds 58-61%' effect is a WINDOW-OVERLAP artefact. Non-overlapping
+//     windows (gap > 13 bars): 41.6% vs base 40.9%. Tradeable version
+//     (loose bounce known at the touch): 39.9%. PROVEN is NOT used in v1.8.
+//   A+ score (selection ranking): strength + 0.15 if conf>=5 + 0.10 if
+//     width>=1.5 ATR + 0.10 if hour 08:00-15:59 (toggleable; the session
+//     window was measured on the backtest file clocks — BTC UTC, gold/forex
+//     EAT — and on the chart it uses exchange time).
+//
 // NON-REPAINTING CONTRACT (unchanged)
 //   * Zones are born only from confirmed pivots; frozen once drawn.
 //   * Events run on closed bars only (barstate.isconfirmed).
@@ -47,7 +87,7 @@
 //   * Touch is NEVER an entry by itself. Respect is not a trading edge.
 // ============================================================================
 
-indicator("Ragnar — SR Zones", shorttitle="Ragnar", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
+indicator("Ragnar — SR Zones v1.8", shorttitle="Ragnar v1.8", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
 
 // ---------------- Inputs ----------------
 grpZ  = "Zones"
@@ -80,6 +120,12 @@ strongThr  = input.int(70, "Strong zone threshold (0-100)", minval=1, maxval=100
 alertTouch = input.bool(true, "Alert: touch of a STRONG zone", group=grpA)
 alertBreak = input.bool(true, "Alert: body-close break of any zone", group=grpA)
 alertRetest = input.bool(true, "Alert: retest held", group=grpA)
+
+grp18 = "v1.8 — A+ zones & direction"
+
+useAplus   = input.bool(true, "v1.8: rank Clean-Mode picks by A+ score", group=grp18, tooltip="ON: the best zone on each side is picked by the A+ score (strength + confluence/width/session tilts). OFF: rank by strength only, as in v1.7.1.")
+useSession = input.bool(true, "v1.8: session tilt 08:00–15:59 in A+ score", group=grp18, tooltip="The 08:00–15:59 window was measured on the backtest file clocks (BTC = UTC, gold/forex = EAT). On the chart it uses exchange time, so treat it as a soft tilt; switch off if your market's session differs.")
+showDir    = input.bool(true, "v1.8: direction label on pick touch (HOLD / BREAK)", group=grp18, tooltip="When price touches the Clean-Mode pick, a label calls HOLD (bounce) or BREAK (break through). Rule: HOLD iff width >= 1.5 ATR AND 5-bar approach <= 1.0 ATR AND the touch bar's wick did NOT pierce the far edge. Measured accuracy ~60% (5m-3h) / ~62% (gold 1m); on BTC 1m it does NOT beat always-BREAK. Not 100% — see header.")
 
 grpM  = "MTF-only view"
 
@@ -191,6 +237,60 @@ confluenceOf(_i) =>
             c += 2
     c
 
+// ---------------- v1.8 — A+ score & touch-time direction ----------------
+// A+ score: which zones birth BIG moves (>=2 ATR excursion in 10 bars).
+// Measured (6 months, BTC/GOLD/GBPUSD/GBPJPY, 5m-3h, 12,598 hits):
+//   base BIG rate 52.8%, mean excursion 2.61 ATR
+//   confluence >= 5 ............ 58.4% BIG
+//   width >= 1.5 ATR ........... 57.8% BIG
+//   conf>=5 & width>=1.5 & 08-15 71.2% BIG (n=104, halves 68.4%/74.5%), mean 3.45 ATR
+//   BTC 1m: conf>=5 & width>=1.5 -> 82.2% BIG, mean 4.99 ATR (base 72.8%)
+//   GOLD 1m: the width tilt is ABSENT (53.5% vs 52.2% base) — A+ is market-specific.
+// Direction rule (evaluated AT THE TOUCH, not at selection — selection-time
+// direction FAILED: 46.37% vs 68.91% always-BREAK majority, round 1):
+//   HOLD iff width >= 1.5 ATR AND approach(5 bars) <= 1.0 ATR AND no far-wick pierce
+//   else BREAK. Measured accuracy 60.5% (5m-3h) / 61.9% (gold 1m) vs majority
+//   59.1% / 61.1%; HOLD precision ~59-62%. On BTC 1m 64.6% vs 65.2% majority —
+//   NO edge there. The direction OF the big move itself is a coin flip
+//   (50.6% bounce-direction among BIG moves). The PROVEN 'touch-2 holds 58-61%'
+//   effect is a WINDOW-OVERLAP artefact (non-overlapping windows: 41.6%) —
+//   it is NOT used here.
+aplusTilts(_i) =>
+    float wAtr = (array.get(zTop, _i) - array.get(zBot, _i)) / atrVal
+    int conf = confluenceOf(_i)
+    bool sess = not useSession or (hour(time) >= 8 and hour(time) < 16)
+    int t = 0
+    if conf >= 5
+        t += 1
+    if wAtr >= 1.5
+        t += 1
+    if sess
+        t += 1
+    t
+
+aplusScore(_i) =>
+    float sc = strengthOf(_i)
+    float wAtr = (array.get(zTop, _i) - array.get(zBot, _i)) / atrVal
+    int conf = confluenceOf(_i)
+    bool sess = not useSession or (hour(time) >= 8 and hour(time) < 16)
+    if conf >= 5
+        sc += 0.15
+    if wAtr >= 1.5
+        sc += 0.10
+    if sess
+        sc += 0.10
+    sc
+
+// Direction at the touch bar. _side: 1 = resistance, -1 = support.
+// approach: 5-bar close displacement TOWARD the zone, in ATRs.
+dirHold(_i, _side) =>
+    float top = array.get(zTop, _i)
+    float bot = array.get(zBot, _i)
+    float wAtr = (top - bot) / atrVal
+    float appr = _side == 1 ? (close - close[5]) / atrVal : (close[5] - close) / atrVal
+    bool wickFar = _side == 1 ? high > top : low < bot
+    wAtr >= 1.5 and appr <= 1.0 and not wickFar
+
 // A chart zone is VISIBLE when MTF-only is off, or its confluence reaches the minimum.
 zoneVisible(_i) =>
     not mtfOnly or confluenceOf(_i) >= minConf
@@ -217,7 +317,8 @@ cleanLabelText(_i) =>
     string lvl = str.tostring(array.get(zLvl, _i), format.mintick)
     int sc = math.round(strengthOf(_i) * 100)
     int conf = confluenceOf(_i)
-    side + " " + lvl + " · " + str.tostring(sc) + "% · x" + str.tostring(conf)
+    string ap = aplusTilts(_i) >= 2 ? " A+" : ""
+    side + " " + lvl + " · " + str.tostring(sc) + "% · x" + str.tostring(conf) + ap
 
 bestClean(_side) =>
     int best = -1
@@ -228,7 +329,7 @@ bestClean(_side) =>
         for i = 0 to n - 1
             if confluenceOf(i) >= minConf and array.get(zState, i) != ST_DONE_BAD and array.get(zSide, i) == _side
                 float lvl = array.get(zLvl, i)
-                float sc = strengthOf(i)
+                float sc = useAplus ? aplusScore(i) : strengthOf(i)
                 float d = math.abs(lvl - close)
                 bool rightSide = _side == 1 ? lvl > close : lvl < close
                 if rightSide and (sc > bestScore or (sc == bestScore and d < bestDist))
@@ -517,6 +618,12 @@ if barstate.isconfirmed and inRange and not na(atrVal)
                     if strengthOf(i) * 100 >= strongThr
                         if zoneVisible(i)
                             evTouchStrong := true
+                    // v1.8: direction call AT THE TOUCH of the Clean-Mode pick
+                    // (cleanR/cleanS still hold the previous bar's picks here,
+                    // i.e. what the trader saw before this bar closed).
+                    if showDir and (i == cleanR or i == cleanS)
+                        bool hold = dirHold(i, side)
+                        label.new(bar_index, side == 1 ? top : bot, hold ? "HOLD" : "BREAK", xloc=xloc.bar_index, style=side == 1 ? label.style_label_down : label.style_label_up, color=hold ? color.new(color.green, 0) : color.new(color.red, 0), textcolor=color.white, size=size.small)
                 else if pierce
                     array.set(zPierces, i, array.get(zPierces, i) + 1)
                 // break can also happen without a prior hit on this zone
@@ -638,10 +745,10 @@ if barstate.islast
         title0 := title0 + " · MTF-only (conf ≥ " + str.tostring(minConf) + ")"
         row1 := "MTF-only view · shown: " + str.tostring(nVis) + " · hidden (no HTF): " + str.tostring(nHid) + " · Strong shown: " + str.tostring(nStrong)
     if cleanMode
-        title0 := "Ragnar — Clean Mode · best zones only"
+        title0 := "Ragnar v1.8 — Clean Mode · best zones only"
         row1 := cleanR >= 0 ? "R: " + cleanLabelText(cleanR) : "R: — none above —"
         row2 := cleanS >= 0 ? "S: " + cleanLabelText(cleanS) : "S: — none below —"
     table.cell(info, 0, 0, title0, text_color=color.white, bgcolor=color.new(color.black, 20))
     table.cell(info, 0, 1, row1, text_color=color.white, bgcolor=color.new(color.black, 20))
     table.cell(info, 0, 2, row2, text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
-    table.cell(info, 0, 3, "Touch ≠ entry. Break = body close past far edge.", text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
+    table.cell(info, 0, 3, "v1.8: pick-touch direction HOLD iff width>=1.5 ATR & approach<=1.0 & no far-wick. Acc ~60%. Touch ≠ entry.", text_color=color.new(color.white, 20), bgcolor=color.new(color.black, 20))
