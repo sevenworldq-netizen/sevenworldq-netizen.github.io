@@ -1,6 +1,18 @@
 //@version=5
 // ============================================================================
-// RAGNAR — SR Zones v1.7 (Clean Mode)
+// RAGNAR — SR Zones v1.7.1 (Clean Mode FIX)
+// v1.7.1 FIX: Clean Mode showed NO zone on any timeframe. Root cause: v1.7
+// wrote "[cleanR, cleanS] = updateCleanSelection()" inside if-blocks. In Pine
+// "=" inside a local block DECLARES new block-local variables that shadow the
+// globals and vanish at block end (official docs: without ":=" the effect is
+// "to initialize a new local variable... that would persist only for the
+// length of the local block, and then disappear without a trace"). The global
+// cleanR/cleanS therefore stayed -1 forever, so every zone was hidden.
+// Fix: selection is now a single-value function bestClean(side) and the
+// globals are reassigned with ":=" (cleanR := bestClean(1) /
+// cleanS := bestClean(-1)). Selection rule UNCHANGED: best = highest
+// strength among zones with confluence >= minConf and not violated;
+// tie = nearest to price; no zone on a side = nothing on that side.
 // v1.7 = v1.6 + Clean Mode display only. The quality engine is UNTOUCHED:
 // zone detection, strength 0-100, MTF confluence, touches/bounces, flip
 // logic, alerts — all exactly as v1.6. Only what is DRAWN changes.
@@ -207,31 +219,23 @@ cleanLabelText(_i) =>
     int conf = confluenceOf(_i)
     side + " " + lvl + " · " + str.tostring(sc) + "% · x" + str.tostring(conf)
 
-updateCleanSelection() =>
-    int bestR = -1
-    int bestS = -1
-    float bestRScore = -1.0
-    float bestSScore = -1.0
-    float bestRDist = 1e10
-    float bestSDist = 1e10
+bestClean(_side) =>
+    int best = -1
+    float bestScore = -1.0
+    float bestDist = 1e10
     int n = array.size(zLvl)
     if n > 0
         for i = 0 to n - 1
-            if confluenceOf(i) >= minConf and array.get(zState, i) != ST_DONE_BAD
+            if confluenceOf(i) >= minConf and array.get(zState, i) != ST_DONE_BAD and array.get(zSide, i) == _side
                 float lvl = array.get(zLvl, i)
                 float sc = strengthOf(i)
                 float d = math.abs(lvl - close)
-                if array.get(zSide, i) == 1 and lvl > close
-                    if sc > bestRScore or (sc == bestRScore and d < bestRDist)
-                        bestR := i
-                        bestRScore := sc
-                        bestRDist := d
-                else if array.get(zSide, i) == -1 and lvl < close
-                    if sc > bestSScore or (sc == bestSScore and d < bestSDist)
-                        bestS := i
-                        bestSScore := sc
-                        bestSDist := d
-    [bestR, bestS]
+                bool rightSide = _side == 1 ? lvl > close : lvl < close
+                if rightSide and (sc > bestScore or (sc == bestScore and d < bestDist))
+                    best := i
+                    bestScore := sc
+                    bestDist := d
+    best
 
 // Box colours only (cheap). Label look/text/position is done once, on the last bar.
 refreshBox(_i) =>
@@ -575,7 +579,8 @@ if barstate.isconfirmed and inRange and not na(atrVal)
 
     // Clean Mode: re-pick the best zones and redraw boxes after any state change
     if cleanMode
-        [cleanR, cleanS] = updateCleanSelection()
+        cleanR := bestClean(1)
+        cleanS := bestClean(-1)
         int nzC = array.size(zLvl)
         if nzC > 0
             for i = 0 to nzC - 1
@@ -585,7 +590,8 @@ if barstate.isconfirmed and inRange and not na(atrVal)
 if barstate.islast
     // Clean Mode: re-pick with the live price, then redraw boxes + labels
     if cleanMode
-        [cleanR, cleanS] = updateCleanSelection()
+        cleanR := bestClean(1)
+        cleanS := bestClean(-1)
         int nzD = array.size(zLvl)
         if nzD > 0
             for i = 0 to nzD - 1
