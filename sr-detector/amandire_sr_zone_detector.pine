@@ -1,6 +1,6 @@
 //@version=5
 // ============================================================================
-// RAGNAR — SR Zones v1.8 (A+ zones + touch-time HOLD/BREAK direction)
+// RAGNAR — SR Zones v2.0 (A+ zones + touch-time HOLD/BREAK direction)
 // v1.7.1 FIX: Clean Mode showed NO zone on any timeframe. Root cause: v1.7
 // wrote "[cleanR, cleanS] = updateCleanSelection()" inside if-blocks. In Pine
 // "=" inside a local block DECLARES new block-local variables that shadow the
@@ -92,6 +92,19 @@
 //   (The "v1.9 experiment" of 3 Dec tested feature families in backtest
 //   only and shipped no Pine — this is the first v1.9 indicator.)
 //
+// v2.0 — BREAK labels split + endless boxes (Selam, 3 Dec 2026, 08:03 EAT)
+//   * NEW toggle "v2.0: show BREAK direction labels" (default ON): OFF hides
+//     only the red BREAK call on the Clean-Mode pick touch; the green HOLD
+//     call still shows. (The v1.8 direction-label toggle switches both off.)
+//     The BREAK texts in Clean Mode are the v1.8 direction labels, NOT the
+//     event labels — event labels (BOUNCE/BREAK/RETEST...) are already off
+//     in Clean Mode and have their own toggle ("Show event labels").
+//   * NEW toggle "v2.0: endless boxes (extend left + right)" (default ON):
+//     live S/R boxes now stretch across the whole chart, left and right,
+//     like a horizontal line. OFF = v1.9 behaviour (born bar, extend right
+//     only). Finished (past) zones always stay finite, birth to death.
+//   Engine, A+ score, direction rule, v1.9 past zones: unchanged.
+//
 // NON-REPAINTING CONTRACT (unchanged)
 //   * Zones are born only from confirmed pivots; frozen once drawn.
 //   * Events run on closed bars only (barstate.isconfirmed).
@@ -100,7 +113,7 @@
 //   * Touch is NEVER an entry by itself. Respect is not a trading edge.
 // ============================================================================
 
-indicator("Ragnar — SR Zones v1.9", shorttitle="Ragnar v1.9", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
+indicator("Ragnar — SR Zones v2.0", shorttitle="Ragnar v2.0", overlay=true, max_boxes_count=500, max_labels_count=500, max_lines_count=500)
 
 // ---------------- Inputs ----------------
 grpZ  = "Zones"
@@ -144,6 +157,11 @@ grp19 = "v1.9 — Past (finished) zones"
 
 showPast = input.bool(false, "v1.9: show past (finished) zones", group=grp19, tooltip="OFF (default): only live zones, as in v1.8. ON: also draw zones that already finished — broke with no retest in 20 bars, or retest failed — as faded dashed grey boxes, from the bar they were born to the bar they finished. They never affect Clean-Mode picks, alerts or the engine — display only.")
 maxPast  = input.int(20, "v1.9: max past zones to keep", minval=1, maxval=100, group=grp19, tooltip="Oldest finished zone is dropped first when the list is full.")
+
+grp20 = "v2.0 — Labels & boxes"
+
+showBreakDir = input.bool(true, "v2.0: show BREAK direction labels", group=grp20, tooltip="ON (default): the red BREAK call on the Clean-Mode pick touch shows, as in v1.9. OFF: BREAK calls are hidden; the green HOLD call still shows. The master switch for both is the v1.8 direction-label toggle.")
+endlessBoxes = input.bool(true, "v2.0: endless boxes (extend left + right)", group=grp20, tooltip="ON (default): live S/R boxes stretch across the whole chart, left and right, like a horizontal line. OFF: as in v1.9 — boxes start at the bar the zone was born and extend right only. Finished (past) zones always stay finite, birth to death.")
 
 grpM  = "MTF-only view"
 
@@ -537,7 +555,7 @@ addZone(_side, _level, _vol) =>
                     removeZone(drop)
             color bcol = _side == 1 ? resCol : supCol
             color bbg = _side == 1 ? resBg : supBg
-            box nb = box.new(bar_index, top, bar_index + 1, bot, xloc=xloc.bar_index, extend=extend.right, border_color=bcol, bgcolor=bbg)
+            box nb = box.new(bar_index, top, bar_index + 1, bot, xloc=xloc.bar_index, extend=endlessBoxes ? extend.both : extend.right, border_color=bcol, bgcolor=bbg)
             label nl = label.new(bar_index, _side == 1 ? top : bot, "", xloc=xloc.bar_index, style=_side == 1 ? label.style_label_down : label.style_label_up, color=clearC, textcolor=clearC, size=size.small)
             array.push(zTop, top)
             array.push(zBot, bot)
@@ -576,7 +594,7 @@ htfUpdate(_slot, _ph, _pl, _atr, _tf) =>
             box.delete(obR)
         if not na(olR)
             label.delete(olR)
-        box nbR = box.new(bar_index, topR, bar_index + 1, botR, xloc=xloc.bar_index, extend=extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
+        box nbR = box.new(bar_index, topR, bar_index + 1, botR, xloc=xloc.bar_index, extend=endlessBoxes ? extend.both : extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
         label nlR = label.new(bar_index, topR, cleanMode ? "" : "HTF " + _tf + " R " + str.tostring(_ph, format.mintick), xloc=xloc.bar_index, style=label.style_label_down, color=cleanMode ? clearC : htfBg, textcolor=cleanMode ? clearC : labTextIn, size=size.small)
         array.set(hTop, idxR, topR)
         array.set(hBot, idxR, botR)
@@ -595,7 +613,7 @@ htfUpdate(_slot, _ph, _pl, _atr, _tf) =>
             box.delete(obS)
         if not na(olS)
             label.delete(olS)
-        box nbS = box.new(bar_index, topS, bar_index + 1, botS, xloc=xloc.bar_index, extend=extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
+        box nbS = box.new(bar_index, topS, bar_index + 1, botS, xloc=xloc.bar_index, extend=endlessBoxes ? extend.both : extend.right, border_color=cleanMode ? clearC : htfCol, bgcolor=cleanMode ? clearC : htfBg)
         label nlS = label.new(bar_index, botS, cleanMode ? "" : "HTF " + _tf + " S " + str.tostring(_pl, format.mintick), xloc=xloc.bar_index, style=label.style_label_up, color=cleanMode ? clearC : htfBg, textcolor=cleanMode ? clearC : labTextIn, size=size.small)
         array.set(hTop, idxS, topS)
         array.set(hBot, idxS, botS)
@@ -678,7 +696,8 @@ if barstate.isconfirmed and inRange and not na(atrVal)
                     // i.e. what the trader saw before this bar closed).
                     if showDir and (i == cleanR or i == cleanS)
                         bool hold = dirHold(i, side)
-                        label.new(bar_index, side == 1 ? top : bot, hold ? "HOLD" : "BREAK", xloc=xloc.bar_index, style=side == 1 ? label.style_label_down : label.style_label_up, color=hold ? color.new(color.green, 0) : color.new(color.red, 0), textcolor=color.white, size=size.small)
+                        if hold or showBreakDir
+                            label.new(bar_index, side == 1 ? top : bot, hold ? "HOLD" : "BREAK", xloc=xloc.bar_index, style=side == 1 ? label.style_label_down : label.style_label_up, color=hold ? color.new(color.green, 0) : color.new(color.red, 0), textcolor=color.white, size=size.small)
                 else if pierce
                     array.set(zPierces, i, array.get(zPierces, i) + 1)
                 // break can also happen without a prior hit on this zone
@@ -820,7 +839,7 @@ if barstate.islast
         title0 := title0 + " · MTF-only (conf ≥ " + str.tostring(minConf) + ")"
         row1 := "MTF-only view · shown: " + str.tostring(nVis) + " · hidden (no HTF): " + str.tostring(nHid) + " · Strong shown: " + str.tostring(nStrong)
     if cleanMode
-        title0 := "Ragnar v1.9 — Clean Mode · best zones only"
+        title0 := "Ragnar v2.0 — Clean Mode · best zones only"
         row1 := cleanR >= 0 ? "R: " + cleanLabelText(cleanR) : "R: — none above —"
         row2 := cleanS >= 0 ? "S: " + cleanLabelText(cleanS) : "S: — none below —"
     string row3 = "v1.9: pick-touch direction HOLD iff width>=1.5 ATR & approach<=1.0 & no far-wick. Acc ~60%. Touch ≠ entry."
